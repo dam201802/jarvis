@@ -1,0 +1,84 @@
+#!/bin/bash
+# Script pour démarrer le service de LEDs en mode Phrase
+
+set -e
+
+# Configuration par défaut
+URI="tcp://127.0.0.1:10701"
+DEBUG=""
+
+# Parser les arguments
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --uri)
+            URI="$2"
+            shift 2
+            ;;
+        --debug)
+            DEBUG="--debug"
+            shift
+            ;;
+        -h|--help)
+            echo "Usage: $0 [--uri URI] [--debug]"
+            echo ""
+            echo "Options:"
+            echo "  --uri URI    URI du serveur d'événements (défaut: tcp://127.0.0.1:10701)"
+            echo "  --debug      Activer les logs de débogage"
+            echo "  -h, --help   Afficher cette aide"
+            echo ""
+            echo "Exemples:"
+            echo "  $0                                    # Utiliser l'URI par défaut"
+            echo "  $0 --uri tcp://192.168.1.100:10701   # Utiliser une IP spécifique"
+            echo "  $0 --debug                           # Activer le débogage"
+            exit 0
+            ;;
+        *)
+            echo "Option inconnue: $1"
+            echo "Utilisez --help pour voir les options disponibles"
+            exit 1
+            ;;
+    esac
+done
+
+# Vérifier que le script existe
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PHRASE_LEDS_SERVICE="$SCRIPT_DIR/../examples/phrase_leds_service.py"
+
+if [[ ! -f "$PHRASE_LEDS_SERVICE" ]]; then
+    echo "Erreur: Le service phrase_leds_service.py n'a pas été trouvé"
+    echo "Chemin attendu: $PHRASE_LEDS_SERVICE"
+    exit 1
+fi
+
+# Vérifier les dépendances Python
+echo "Vérification des dépendances..."
+
+# Vérifier gpiozero
+if ! python3 -c "import gpiozero" 2>/dev/null; then
+    echo "Erreur: gpiozero n'est pas installé"
+    echo "Installez-le avec: pip3 install gpiozero"
+    exit 1
+fi
+
+# Vérifier spidev
+if ! python3 -c "import spidev" 2>/dev/null; then
+    echo "Erreur: spidev n'est pas installé"
+    echo "Installez-le avec: pip3 install spidev"
+    exit 1
+fi
+
+# Vérifier wyoming
+if ! python3 -c "import wyoming" 2>/dev/null; then
+    echo "Erreur: wyoming n'est pas installé"
+    echo "Installez-le avec: pip3 install wyoming"
+    exit 1
+fi
+
+echo "Toutes les dépendances sont installées"
+echo "Démarrage du service de LEDs en mode Phrase..."
+echo "URI: $URI"
+echo ""
+
+# Démarrer le service
+exec python3 "$PHRASE_LEDS_SERVICE" --uri "$URI" $DEBUG
+

@@ -1,0 +1,49 @@
+#!/bin/bash
+# Run Wyoming satellite with phrase buffering
+
+set -e
+
+_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_PYTHON="python3"
+
+# Activate virtual environment if it exists
+if [ -f "${_DIR}/../.venv/bin/activate" ]; then
+    source "${_DIR}/../.venv/bin/activate"
+fi
+
+# Run satellite with phrase buffering
+exec "${_PYTHON}" -m wyoming_satellite \
+    --name "Phrase Satellite" \
+    --uri "tcp://0.0.0.0:10700" \
+    --mic-command "arecord -r 16000 -c 1 -f S16_LE -t raw" \
+    --snd-command "aplay -r 22050 -c 1 -f S16_LE -t raw" \
+    --wake-uri "tcp://127.0.0.1:10400" \
+    --wake-word-name "ok_nabu" \
+    --phrase \
+    --phrase-buffer-seconds 10.0 \
+    --phrase-silence-timeout 2.0 \
+    --phrase-wake-word-timeout 5.0 \
+    --awake-wav "sounds/awake.wav" \
+    --done-wav "sounds/done.wav" \
+    --event-uri "tcp://127.0.0.1:10701" \
+    "$@"
+
+
+
+/home/pi/server/wyoming-satellite/script/run  \
+   --name 'Test phrase' \
+   --uri 'tcp://0.0.0.0:10700' \
+   --mic-command 'arecord -D plughw:CARD=Device,DEV=0 -r 16000 -c 1 -f S16_LE -t raw' \
+   --snd-command 'aplay -D plughw:CARD=Headphones,DEV=0 -r 22050 -c 1 -f S16_LE -t raw'  \
+   --wake-uri 'tcp://127.0.0.1:10400'  \
+   --wake-word-name 'jarvis'  \
+   --phrase \
+   --phrase-buffer-seconds 10.0 \
+   --phrase-silence-timeout 1.0 \
+   --phrase-wake-word-timeout 5.0 \
+   --wake-refractory-seconds 2  \
+   --done-wav '/home/pi/server/notification.wav'  \
+   --mic-auto-gain 5  \
+   --mic-noise-suppression 4  \
+   --timer-finished-wav /home/pi/server/timer.wav  \
+   --timer-finished-wav-repeat 3 0
